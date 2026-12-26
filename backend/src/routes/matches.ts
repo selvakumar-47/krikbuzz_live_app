@@ -10,6 +10,13 @@ import { checkChatRateLimit } from '../utils/rateLimiter';
 
 export const matchesRouter = Router();
 
+function getParamId(param: string | string[] | undefined): string {
+  if (Array.isArray(param)) {
+    return param[0] ?? '';
+  }
+  return param ?? '';
+}
+
 matchesRouter.get('/', async (_req, res) => {
   const matches = await prisma.match.findMany({
     include: {
@@ -21,7 +28,7 @@ matchesRouter.get('/', async (_req, res) => {
 });
 
 matchesRouter.get('/:id/balls', async (req, res) => {
-  const matchId = req.params.id;
+  const matchId = getParamId(req.params.id);
   const sinceRaw = Number(req.query.since ?? 0);
   const since = Number.isFinite(sinceRaw) && sinceRaw >= 0 ? Math.floor(sinceRaw) : 0;
 
@@ -69,7 +76,7 @@ const predictionSchema = z.object({
 });
 
 matchesRouter.post('/:id/predictions', authenticate, async (req, res) => {
-  const matchId = req.params.id;
+  const matchId = getParamId(req.params.id);
   const parsed = predictionSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Invalid prediction payload', details: parsed.error.flatten() });
@@ -119,7 +126,7 @@ matchesRouter.post('/:id/predictions', authenticate, async (req, res) => {
 });
 
 matchesRouter.get('/:id/predictions/me', authenticate, async (req, res) => {
-  const matchId = req.params.id;
+  const matchId = getParamId(req.params.id);
   const predictions = await prisma.prediction.findMany({
     where: { matchId, userId: req.user!.id },
     orderBy: [{ innings: 'desc' }, { over: 'desc' }],
@@ -134,7 +141,7 @@ matchesRouter.get('/:id/predictions/me', authenticate, async (req, res) => {
 });
 
 matchesRouter.get('/:id/leaderboard', async (req, res) => {
-  const matchId = req.params.id;
+  const matchId = getParamId(req.params.id);
   const entries = await prisma.leaderboardEntry.findMany({
     where: { matchId },
     orderBy: [{ points: 'desc' }, { exactHits: 'desc' }, { bestStreak: 'desc' }],
@@ -159,7 +166,7 @@ matchesRouter.get('/:id/leaderboard', async (req, res) => {
 });
 
 matchesRouter.get('/:id/chat', async (req, res) => {
-  const matchId = req.params.id;
+  const matchId = getParamId(req.params.id);
   const messages = await prisma.chatMessage.findMany({
     where: { matchId },
     orderBy: { createdAt: 'desc' },
@@ -173,7 +180,7 @@ const chatSchema = z.object({
 });
 
 matchesRouter.post('/:id/chat', authenticate, async (req, res) => {
-  const matchId = req.params.id;
+  const matchId = getParamId(req.params.id);
   const parsed = chatSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Message text must be 1-300 characters' });
@@ -210,7 +217,7 @@ const askSchema = z.object({
 });
 
 matchesRouter.post('/:id/ask', async (req, res) => {
-  const matchId = req.params.id;
+  const matchId = getParamId(req.params.id);
   const parsed = askSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Question must be 2-300 characters' });
